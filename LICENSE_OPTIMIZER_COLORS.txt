@@ -1,0 +1,23 @@
+﻿# License Optimizer — Current Color Codes (ZenLabs Indigo Theme)
+
+## CSS Component Classes (index.css)
+.card = bg-white rounded-2xl border border-gray-200 shadow-card
+.btn-primary = btn bg-gradient-zen text-white shadow-sm
+.btn-secondary = btn bg-white text-gray-700 border border-gray-200
+.btn-gold = btn bg-gold-500 text-gray-900 shadow-sm
+.section-title = text-base font-bold text-zen-700
+.sidebar-link.active = bg-gradient-zen-soft text-zen-700
+
+## Tailwind Tokens
+zen: 50:#f0f4ff 100:#e0eaff 200:#c7d7fe 300:#a5b4fc 400:#818cf8 500:#6366f1 600:#4f46e5 700:#4338ca 800:#3730a3 900:#312e81 950:#1e1b4b
+gold: 300:#fcd96a 400:#f5c842 500:#d4a017 600:#b8870b
+status: critical:#e11d48 warning:#d97706 healthy:#059669 info:#2563eb
+
+## Gradients
+gradient-zen = linear-gradient(135deg, #6366f1 0%, #4f46e5 50%, #4338ca 100%)
+gradient-zen-soft = linear-gradient(135deg, #f0f4ff 0%, #e0eaff 100%)
+gradient-zen-dark = linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)
+
+## Shadows
+shadow-card = 0 1px 3px 0 rgba(0,0,0,.06), 0 1px 2px -1px rgba(0,0,0,.06)
+shadow-card-hover = 0 8px 24px -4px rgba(79,70,229,.18), 0 2px 8px -2px rgba(0,0,0,.08)
