@@ -90,12 +90,12 @@ export default function ReportsPage() {
         </div>
         */}
 
-        {/* NEW: Burn-up Chart — savings growing from M12 → M1 */}
+        {/* Wastage Burn-Up Chart — exponential waste compounding M12→M1 */}
         <div className="card p-6">
-          <h2 className="section-title mb-2">Savings Burn-Up <InfoTooltip text="Burn-up chart shows cumulative savings growing over time. Start at M12 with identified savings target. Each step shows how savings accumulate as each recommendation is implemented — from planning (M12) to full realization (M1)." /></h2>
-          <p className="text-[10px] text-gray-400 mb-4">Cumulative savings from M12 (planning) to M1 (fully realized)</p>
-          <BurnUpChart totalSavings={totalSavings} quickWins={quickWins} strategicSavings={strategicSavings} ecoSavings={ecoSavings} />
-          <p className="text-[9px] text-gray-400 mt-1">M12 = Planning starts · M9 = Quick wins begin · M3 = Strategic savings · M1 = Full realization</p>
+          <h2 className="section-title mb-2">Wastage Burn-Up <InfoTooltip text="Burn-up chart shows cumulative wastage compounding exponentially over time. Waste starts small at M12 (audit begins), then compounds as each inefficiency cascades into more waste — from idle seats to overpriced contracts to hidden AI tax. By M1, all waste is fully exposed." /></h2>
+          <p className="text-[10px] text-gray-400 mb-4">Cumulative wastage compounding from M12 (audit start) to M1 (fully exposed)</p>
+          <WastageBurnUpChart totalWaste={totalSavings} quickWins={quickWins} strategicSavings={strategicSavings} ecoSavings={ecoSavings} />
+          <p className="text-[9px] text-gray-400 mt-1">M12 = Audit begins · M9 = First wave uncovered · M6 = Waste compounds · M3 = Near peak · M1 = Total waste exposed</p>
         </div>
 
         {/* Waste Radar Chart — 5D pentagon */}
@@ -162,82 +162,107 @@ export default function ReportsPage() {
 }
 
 /* ===============================================
-   BURN-UP CHART — Savings growing from M12 → M1
+   WASTAGE BURN-UP CHART — Exponential waste compounding M12 → M1
    =============================================== */
-function BurnUpChart({ totalSavings, quickWins, strategicSavings, ecoSavings }: { totalSavings: number; quickWins: number; strategicSavings: number; ecoSavings: number }) {
+function WastageBurnUpChart({ totalWaste, quickWins, strategicSavings, ecoSavings }: { totalWaste: number; quickWins: number; strategicSavings: number; ecoSavings: number }) {
   const [hoverStep, setHoverStep] = React.useState<number | null>(null)
   const containerRef = React.useRef<HTMLDivElement>(null)
   const width = 600; const height = 200; const pad = { top: 25, right: 20, bottom: 30, left: 60 }
   const chartW = width - pad.left - pad.right
   const chartH = height - pad.top - pad.bottom
-  const maxY = totalSavings * 1.2
+  const maxY = totalWaste * 1.15
 
   const toX = (i: number) => pad.left + (i / 4) * chartW
   const toY = (v: number) => pad.top + chartH - (v / maxY) * chartH
 
+  // Exponential curve: waste = totalWaste * (1 - e^(-k*progress))
+  // k=2 gives smooth exponential compounding
+  const k = 2
+  const expStep = (progress: number) => {
+    const val = totalWaste * (Math.exp(k * progress) - 1) / (Math.exp(k) - 1)
+    return Math.round(val)
+  }
+
   const steps = [
-    { month: 12, label: 'M12', savings: 0, desc: 'Planning: identify waste, benchmark spend, map alternatives. No savings yet.' },
-    { month: 9, label: 'M9', savings: Math.round(quickWins * 0.5), desc: 'Quick Wins: reclaim idle seats, cancel duplicates. No contract changes.' },
-    { month: 6, label: 'M6', savings: Math.round(quickWins + ecoSavings * 0.5), desc: 'Ecosystem: switch to M365/Google built-ins. Zero license cost.' },
-    { month: 3, label: 'M3', savings: Math.round(quickWins + ecoSavings + strategicSavings * 0.5), desc: 'Strategic: renegotiate overpriced contracts at renewal.' },
-    { month: 1, label: 'M1', savings: Math.round(totalSavings), desc: 'Realized: all optimizations live. ' + Math.round(totalSavings/1000) + 'K/yr recurring savings.' },
+    { month: 12, label: 'M12', waste: 0, desc: 'Audit begins — licenses mapped, baseline spend established. No waste exposed yet.' },
+    { month: 9, label: 'M9', waste: expStep(0.25), desc: 'First wave: idle seats and duplicate tools uncovered. ' + Math.round(expStep(0.25)/1000) + 'K in hidden waste found.' },
+    { month: 6, label: 'M6', waste: expStep(0.5), desc: 'Waste compounds: overpriced contracts and tier mismatches cascade. Each finding exposes more waste.' },
+    { month: 3, label: 'M3', waste: expStep(0.75), desc: 'Near peak: ecosystem overlaps and AI tax uncovered. Waste compounding accelerates as audit deepens.' },
+    { month: 1, label: 'M1', waste: Math.round(totalWaste), desc: 'Total waste fully exposed — ' + Math.round(totalWaste/1000) + 'K/year in recurring waste identified across all tools.' },
   ]
 
-  const linePath = steps.map((s, i) => `${i === 0 ? 'M' : 'L'} ${toX(i)},${toY(s.savings)}`).join(' ')
+  // Generate smooth exponential curve points for the filled area
+  const curvePoints: [number, number][] = []
+  for (let i = 0; i <= 40; i++) {
+    const progress = i / 40
+    curvePoints.push([toX(progress * 4), toY(expStep(progress))])
+  }
+  const areaPath = curvePoints.map(([x, y], i) => `${i === 0 ? 'M' : 'L'} ${x},${y}`).join(' ')
+  const linePath = steps.map((s, i) => {
+    const cx = toX(i), cy = toY(s.waste)
+    return i === 0 ? `M ${cx},${cy}` : `L ${cx},${cy}`
+  }).join(' ')
 
   return (
     <div className="relative" ref={containerRef}>
       <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto">
+        {/* Grid lines */}
         {[0, 0.25, 0.5, 0.75, 1].map(pct => (
           <g key={pct}>
             <line x1={pad.left} y1={toY(maxY * pct)} x2={pad.left + chartW} y2={toY(maxY * pct)} stroke="#f3f4f6" strokeWidth="1" strokeDasharray="4 2" />
             <text x={pad.left - 8} y={toY(maxY * pct) + 4} textAnchor="end" fill="#9ca3af" fontSize="9">${Math.round(maxY * (1-pct) / 1000)}K</text>
           </g>
         ))}
+        {/* X-axis labels */}
         {steps.map((s, i) => (
-          <text key={i} x={toX(i)} y={height - 10} textAnchor="middle" fill={i === 4 ? '#2563eb' : '#6b7280'} fontSize="9" fontWeight={i === 0 || i === 4 ? 'bold' : 'normal'}>{s.label}</text>
+          <text key={i} x={toX(i)} y={height - 10} textAnchor="middle" fill={i === 4 ? '#e11d48' : '#6b7280'} fontSize="9" fontWeight={i === 0 || i === 4 ? 'bold' : 'normal'}>{s.label}</text>
         ))}
 
-        <path d={`${linePath} L ${toX(4)},${toY(0)} L ${toX(0)},${toY(0)} Z`} fill="url(#burnUpGrad)" opacity="0.15" />
+        {/* Filled area under exponential curve */}
+        <path d={`${areaPath} L ${toX(4)},${toY(0)} L ${toX(0)},${toY(0)} Z`} fill="url(#wasteBurnGrad)" opacity="0.18" />
         <defs>
-          <linearGradient id="burnUpGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#2563eb" /><stop offset="100%" stopColor="#2563eb" stopOpacity="0" />
+          <linearGradient id="wasteBurnGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#e11d48" /><stop offset="100%" stopColor="#e11d48" stopOpacity="0" />
           </linearGradient>
         </defs>
-        <polyline points={linePath} fill="none" stroke="#2563eb" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
 
+        {/* Exponential curve */}
+        <path d={areaPath} fill="none" stroke="#e11d48" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+
+        {/* Step markers */}
         {steps.map((s, i) => (
           <g key={i} className="cursor-pointer" onMouseEnter={() => setHoverStep(i)} onMouseLeave={() => setHoverStep(null)}>
-            <circle cx={toX(i)} cy={toY(s.savings)} r={i === 4 ? 7 : 5} fill={i === 0 ? '#e11d48' : '#2563eb'} stroke="white" strokeWidth="2" />
-            <circle cx={toX(i)} cy={toY(s.savings)} r={14} fill="transparent" />
+            <circle cx={toX(i)} cy={toY(s.waste)} r={i === 4 ? 8 : 6} fill={i === 0 ? '#6b7280' : '#e11d48'} stroke="white" strokeWidth="2" />
+            <circle cx={toX(i)} cy={toY(s.waste)} r={14} fill="transparent" />
             {hoverStep === i && (
-              <line x1={toX(i)} y1={toY(s.savings)} x2={toX(i)} y2={pad.top} stroke="#2563eb" strokeWidth="1" strokeDasharray="3 2" opacity="0.3" />
+              <line x1={toX(i)} y1={toY(s.waste)} x2={toX(i)} y2={pad.top} stroke="#e11d48" strokeWidth="1" strokeDasharray="3 2" opacity="0.25" />
             )}
           </g>
         ))}
 
-        <line x1={toX(0)} y1={toY(totalSavings)} x2={toX(4)} y2={toY(totalSavings)} stroke="#e11d48" strokeWidth="1.5" strokeDasharray="5 3" opacity="0.4" />
-        <text x={toX(2)} y={toY(totalSavings) - 6} textAnchor="middle" fill="#e11d48" fontSize="8" fontWeight="bold">Target ${Math.round(totalSavings/1000)}K</text>
+        {/* Target line */}
+        <line x1={toX(0)} y1={toY(totalWaste)} x2={toX(4)} y2={toY(totalWaste)} stroke="#e11d48" strokeWidth="1.5" strokeDasharray="5 3" opacity="0.4" />
+        <text x={toX(2)} y={toY(totalWaste) - 6} textAnchor="middle" fill="#e11d48" fontSize="8" fontWeight="bold">Total Waste ${Math.round(totalWaste/1000)}K</text>
       </svg>
 
-      {/* HTML Legend below SVG */}
+      {/* Legend */}
       <div className="flex items-center justify-between mt-2">
         <div className="flex items-center gap-4 text-[10px] text-gray-400">
-          <span className="flex items-center gap-1"><span className="w-3 h-0.5 bg-blue-600 inline-block rounded" /> Savings</span>
-          <span className="flex items-center gap-1"><span className="w-3 h-0.5 bg-rose-600 inline-block rounded" style={{borderTop:'1.5px dashed #e11d48'}} /> Target</span>
+          <span className="flex items-center gap-1"><span className="w-3 h-0.5 bg-rose-600 inline-block rounded" /> Waste Compounding</span>
+          <span className="flex items-center gap-1"><span className="w-3 h-0.5 inline-block rounded" style={{borderTop:'1.5px dashed #e11d48'}} /> Total Waste Exposed</span>
         </div>
         <div className="flex gap-4 text-[9px] text-gray-400">
-          <span>Plan</span><span>Execute</span><span>Realize</span>
+          <span>Audit</span><span>Uncover</span><span>Compound</span>
         </div>
       </div>
 
-      {/* Tooltip — positioned near the hovered point */}
+      {/* Tooltip */}
       {hoverStep !== null && (
         <div
-          className="absolute z-50 w-48 p-2.5 bg-gray-900 text-white rounded-xl shadow-lg animate-slide-up"
-          style={{ left: `${(hoverStep / 4) * 100}%`, top: '10%', transform: 'translateX(-50%)' }}
+          className="absolute z-50 w-52 p-2.5 bg-gray-900 text-white rounded-xl shadow-lg animate-slide-up"
+          style={{ left: `${Math.max(10, Math.min(90, (hoverStep / 4) * 100))}%`, top: '8%', transform: 'translateX(-50%)' }}
         >
-          <p className="text-[11px] font-bold text-gold-400">{steps[hoverStep].label}: ${steps[hoverStep].savings.toLocaleString()}</p>
+          <p className="text-[11px] font-bold text-rose-400">{steps[hoverStep].label}: ${steps[hoverStep].waste.toLocaleString()} wasted</p>
           <p className="text-[9px] text-gray-300 leading-relaxed mt-0.5">{steps[hoverStep].desc}</p>
         </div>
       )}

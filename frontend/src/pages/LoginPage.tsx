@@ -20,8 +20,14 @@ export default function LoginPage() {
       const res = await api.login({ username, password })
       setAuth(res.data)
       navigate('/dashboard')
-    } catch {
-      setError('Invalid credentials. Try demo/demo123 or admin/admin123')
+    } catch (err: any) {
+      if (!err?.response) {
+        setError('Cannot reach server. Ensure backend is running on port 8000.')
+      } else if (err.response?.status === 401) {
+        setError('Invalid credentials. Try demo / demo123 or admin / admin123')
+      } else {
+        setError('Something went wrong. Please try again.')
+      }
     } finally {
       setLoading(false)
     }

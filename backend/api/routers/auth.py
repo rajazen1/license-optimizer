@@ -7,8 +7,8 @@ import json
 router = APIRouter()
 
 DEMO_USERS = {
-    "demo": {"password": "demo123", "role": "demo", "name": "Demo User"},
-    "admin": {"password": "admin123", "role": "admin", "name": "Admin", "company": "Acme Corp"},
+    "demo": {"password": "demo123", "role": "demo", "name": "Demo User", "company": "Acme Corp"},
+    "admin": {"password": "admin123", "role": "admin", "name": "Admin"},
 }
 
 class LoginRequest(BaseModel):

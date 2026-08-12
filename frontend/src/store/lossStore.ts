@@ -166,7 +166,7 @@ export const useLossStore = create<LossStore>((set, get) => ({
   reset: () => set({ sessionId: null, companyName: '', licenses: [], ecosystemFindings: [], wasteFindings: [], alternatives: [], negotiationBriefs: [], totalSpend: 0, totalSavings: 0, quickWins: 0, strategicSavings: 0, messages: [], error: null }),
   clearHistory: () => {
     const auth = get().auth;
-    if (auth?.role === 'admin' && auth?.company) {
+    if (auth?.role === 'demo' && auth?.company) {
       set(s => ({ analysisHistory: s.analysisHistory.filter(h => h.companyName?.toLowerCase() !== auth.company?.toLowerCase()) }));
     } else {
       set({ analysisHistory: [] });
@@ -206,9 +206,9 @@ export const useLossStore = create<LossStore>((set, get) => ({
     try {
       const res = await api.listSessions();
       let sessions = res.data;
-      // Admin user: only show their company's analyses
+      // Demo user: only show their company's analyses
       const auth = get().auth;
-      if (auth?.role === 'admin' && auth?.company) {
+      if (auth?.role === 'demo' && auth?.company) {
         sessions = sessions.filter((s: any) => s.company_name?.toLowerCase() === auth.company?.toLowerCase());
       }
       set({
@@ -238,7 +238,7 @@ export const useLossStore = create<LossStore>((set, get) => ({
     const quick = DEMO_WASTE.filter(w=>w.priority==='HIGH').reduce((s,w)=>s+(w.annual_waste||0),0)
     const strategic = waste - quick
     set({
-      sessionId: 'demo-session', companyName: 'Acme Corp (Demo)',
+      sessionId: 'demo-session', companyName: 'Acme Corp',
       licenses: DEMO_LICENSES,
       ecosystemFindings: DEMO_ECOSYSTEM,
       wasteFindings: DEMO_WASTE,

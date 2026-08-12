@@ -10,7 +10,7 @@ export function WasteRadarChart({ wasteData, tools }: Props) {
   const [hoverVertex, setHoverVertex] = useState<number | null>(null)
   const entries = wasteData[selected] || []
   const n = entries.length
-  const SIZE = 400; const CENTER = SIZE / 2; const RADIUS = 140
+  const SIZE = 480; const CENTER = SIZE / 2; const RADIUS = 160
 
   if (n < 3) return <p className="text-gray-400 text-sm text-center py-8">Select a tool with 3+ waste types to see the radar chart.</p>
 
@@ -33,7 +33,7 @@ export function WasteRadarChart({ wasteData, tools }: Props) {
       </div>
 
       {/* SVG Pentagon */}
-      <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="w-full max-w-[340px] h-auto mx-auto">
+      <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="w-full max-w-[400px] h-auto mx-auto">
         <defs>
           <radialGradient id="wasteGrad" cx="50%" cy="50%">
             <stop offset="0%" stopColor="#6366f1" stopOpacity="0.35" />
@@ -57,8 +57,8 @@ export function WasteRadarChart({ wasteData, tools }: Props) {
           )
         })}
         {entries.map((e, i) => {
-          const [lx, ly] = point(i, RADIUS + 36).split(',').map(Number)
-          return <text key={i} x={lx} y={ly} textAnchor={Math.abs(lx-CENTER)<4?'middle':lx>CENTER?'start':'end'} dominantBaseline={Math.abs(ly-CENTER)<4?'middle':ly>CENTER?'hanging':'auto'} fontSize="11" fontWeight="700" fill={COLORS[i]||'#6366f1'}>{e.name.length>16?e.name.slice(0,15)+'…':e.name}</text>
+          const [lx, ly] = point(i, RADIUS + 52).split(',').map(Number)
+          return <text key={i} x={lx} y={ly} textAnchor={Math.abs(lx-CENTER)<4?'middle':lx>CENTER?'start':'end'} dominantBaseline={Math.abs(ly-CENTER)<4?'middle':ly>CENTER?'hanging':'auto'} fontSize="11" fontWeight="700" fill={COLORS[i]||'#6366f1'}>{e.name.length>14?e.name.slice(0,13)+'…':e.name}</text>
         })}
       </svg>
 

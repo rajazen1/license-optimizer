@@ -17,11 +17,15 @@ const NAV_ITEMS = [
 export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
   const navigate = useNavigate()
   const analysisHistory = useLossStore(s => s.analysisHistory)
+  const auth = useLossStore(s => s.auth)
   const clearHistory = useLossStore(s => s.clearHistory)
   const restoreAnalysis = useLossStore(s => s.restoreAnalysis)
 
-  const handleRestore = (index: number) => {
-    restoreAnalysis(index)
+  const filteredHistory = auth?.role === 'demo' ? [] : analysisHistory
+
+  const handleRestore = (companyName: string, timestamp: string) => {
+    const idx = analysisHistory.findIndex(h => h.companyName === companyName && h.timestamp === timestamp)
+    if (idx !== -1) restoreAnalysis(idx)
     navigate('/dashboard')
   }
 
@@ -56,7 +60,7 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
         ))}
 
         {/* Analysis History */}
-        {!collapsed && analysisHistory.length > 0 && (
+        {!collapsed && filteredHistory.length > 0 && (
           <div className="mt-4 pt-3 border-t border-gray-200">
             <div className="flex items-center justify-between px-3 mb-2">
               <span className="label-xs">Analysis</span>
@@ -65,10 +69,10 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
               </button>
             </div>
             <div className="space-y-0.5 max-h-40 overflow-y-auto">
-              {analysisHistory.slice(-8).reverse().map((h, i) => (
+              {filteredHistory.slice(-8).reverse().map((h) => (
                 <button
-                  key={i}
-                  onClick={() => handleRestore(analysisHistory.length - 1 - i)}
+                  key={`${h.companyName}-${h.timestamp}`}
+                  onClick={() => handleRestore(h.companyName, h.timestamp)}
                   className="w-full text-left px-3 py-2 rounded-lg hover:bg-zen-50 transition-colors group"
                 >
                   <div className="flex items-center gap-1.5">
